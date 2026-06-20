@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>نظام الحسابات المتكامل - الشركة</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-page: #F5F7FA;
+            --bg-card: #FFFFFF;
+            --border-light: #E2E8F0;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --primary: #3B82F6;
+            --primary-dark: #2563EB;
+            --success: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --purple: #8B5CF6;
+            --pink: #EC4899;
+            --orange: #F97316;
+            --radius: 12px;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-page); color: var(--text-primary); min-height: 100vh; }
+        .login-screen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; z-index: 2000; transition: all 0.3s ease; }
+        .login-screen.hidden { display: none; }
+        .login-card { background: white; border-radius: 24px; padding: 40px; width: 100%; max-width: 420px; box-shadow: var(--shadow-lg); text-align: center; }
+        .login-logo { font-size: 48px; margin-bottom: 16px; }
+        .login-card h2 { margin-bottom: 24px; color: var(--text-primary); }
+        .login-input { width: 100%; padding: 12px 16px; margin-bottom: 16px; border: 1px solid var(--border-light); border-radius: 12px; font-size: 14px; direction: rtl; }
+        .login-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .login-btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .login-btn:hover { background: var(--primary-dark); }
+        .login-error { color: var(--danger); font-size: 12px; margin-top: 12px; display: none; }
+        .main-app { display: none; }
+        .main-app.show { display: block; }
+        .user-bar { display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 12px 20px; border-radius: var(--radius); margin-bottom: 20px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar { width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+        .user-details h4 { font-size: 14px; margin-bottom: 2px; }
+        .user-details p { font-size: 11px; color: var(--text-secondary); }
+        .role-badge { background: #EFF6FF; color: var(--primary); padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+        .logout-btn { background: none; border: 1px solid var(--border-light); padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+        .logout-btn:hover { background: #FEE2E2; border-color: var(--danger); color: var(--danger); }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+        .logo h1 { font-size: 1.5rem; font-weight: 600; background: linear-gradient(135deg, #3B82F6, #8B5CF6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .logo p { font-size: 0.75rem; color: var(--text-secondary); }
+        .tabs { display: flex; gap: 4px; background: var(--bg-card); padding: 4px; border-radius: var(--radius); margin-bottom: 24px; flex-wrap: wrap; border: 1px solid var(--border-light); }
+        .tab-btn { padding: 10px 20px; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
+        .tab-btn:hover:not(.disabled) { background: #EFF6FF; color: var(--primary); }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-btn.disabled { opacity: 0.5; cursor: not-allowed; }
+        .tab-btn.hidden { display: none; }
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .card { background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border-light); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+        .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .kpi-card { background: var(--bg-card); border-radius: var(--radius); padding: 16px; border: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; }
+        .kpi-info h4 { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 4px; }
+        .kpi-info .value { font-size: 1.5rem; font-weight: 700; }
+        .kpi-icon { width: 48px; height: 48px; background: #EFF6FF; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.25rem; }
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .chart-card { background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border-light); padding: 20px; }
+        .chart-card h4 { font-size: 0.9rem; margin-bottom: 16px; color: var(--text-secondary); }
+        canvas { max-height: 300px; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        th { text-align: right; padding: 12px 8px; background: #F8FAFC; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--border-light); }
+        td { padding: 10px 8px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+        tr:hover { background: #F8FAFC; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); }
+        input, select, textarea { padding: 8px 12px; border: 1px solid var(--border-light); border-radius: 8px; font-size: 0.85rem; font-family: inherit; background: var(--bg-card); }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        button { padding: 8px 16px; border: none; border-radius: 8px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { background: transparent; border: 1px solid var(--border-light); color: var(--text-secondary); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #DC2626; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn-sm { padding: 4px 10px; font-size: 0.7rem; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: 500; }
+        .badge-success { background: #D1FAE5; color: #065F46; }
+        .badge-danger { background: #FEE2E2; color: #991B1B; }
+        .badge-warning { background: #FEF3C7; color: #92400E; }
+        .badge-purple { background: #EDE9FE; color: #5B21B6; }
+        .badge-blue { background: #DBEAFE; color: #1E40AF; }
+        .badge-pink { background: #FCE7F3; color: #9D174D; }
+        .badge-orange { background: #FEF3C7; color: #9A3412; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--bg-card); border-radius: var(--radius); max-width: 550px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light); }
+        .emp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+        .emp-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 16px; position: relative; }
+        .emp-card .delete-btn { position: absolute; top: 10px; left: 10px; background: #FEE2E2; color: var(--danger); border: none; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+        .emp-card .delete-btn:hover { background: var(--danger); color: white; }
+        .emp-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .emp-avatar { width: 48px; height: 48px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 1.1rem; }
+        .emp-salary { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border-light); }
+        .emp-salary:first-of-type { border-top: none; }
+        .rating-stars { display: flex; gap: 2px; margin-top: 4px; }
+        .rating-stars i { font-size: 10px; color: #FBBF24; }
+        .year-selector { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .year-btn { padding: 6px 16px; border: 1px solid var(--border-light); background: var(--bg-card); border-radius: 20px; cursor: pointer; transition: all 0.2s; }
+        .year-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1E293B; color: white; padding: 10px 20px; border-radius: 40px; font-size: 0.8rem; z-index: 1100; display: none; }
+        .toast.show { display: block; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { bottom: 0; opacity: 0; } to { bottom: 20px; opacity: 1; } }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-warning { color: var(--warning); }
+        .text-primary { color: var(--primary); }
+        .fw-bold { font-weight: 700; }
+        .flex { display: flex; gap: 8px; align-items: center; }
+        .between { justify-content: space-between; }
+        .wrap { flex-wrap: wrap; }
+        .mt-2 { margin-top: 8px; }
+        .mb-2 { margin-bottom: 8px; }
+        .text-center { text-align: center; }
+        .empty-state { padding: 40px 20px; text-align: center; color: var(--text-secondary); }
+        .empty-state i { font-size: 48px; margin-bottom: 16px; opacity: 0.3; }
+        .confirm-modal .modal-content { max-width: 420px; text-align: center; }
+        .confirm-modal .modal-content p { margin: 16px 0; font-size: 14px; }
+        .confirm-modal .modal-content .buttons { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+        .monthly-summary { overflow-x: auto; margin-top: 10px; }
+        .monthly-summary table { font-size: 0.75rem; }
+        .monthly-summary td, .monthly-summary th { padding: 6px 10px; }
+        .total-row { background: #F1F5F9; font-weight: 600; }
+        .note-info { font-size: 12px; color: var(--text-secondary); background: #F8FAFC; padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--border-light); }
+        .note-info i { color: var(--warning); }
+    </style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="loginScreen" class="login-screen">
+    <div class="login-card">
+        <div class="login-logo"><i class="fas fa-chart-line"></i></div>
+        <h2>نظام الحسابات المتكامل</h2>
+        <input type="text" id="loginUsername" class="login-input" placeholder="اسم المستخدم" dir="rtl">
+        <input type="password" id="loginPassword" class="login-input" placeholder="كلمة المرور" dir="rtl">
+        <button class="login-btn" onclick="attemptLogin()"><i class="fas fa-sign-in-alt"></i> تسجيل الدخول</button>
+        <div id="loginError" class="login-error"><i class="fas fa-exclamation-circle"></i> اسم المستخدم أو كلمة المرور غير صحيحة</div>
+    </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp" class="main-app">
+    <div class="container">
+        <!-- User Bar -->
+        <div class="user-bar">
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">م</div>
+                <div class="user-details">
+                    <h4 id="userName">مدير النظام</h4>
+                    <p id="userRole">مدير</p>
+                </div>
+                <span class="role-badge" id="roleBadge">مدير</span>
+            </div>
+            <div class="flex">
+                <button class="btn-outline" id="exportExcelBtn"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+                <button class="btn-outline" id="printReportBtn"><i class="fas fa-print"></i> طباعة</button>
+                <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> خروج</button>
+            </div>
+        </div>
+
+        <div class="header">
+            <div class="logo">
+                <h1><i class="fas fa-chart-line"></i> نظام الحسابات المتكامل</h1>
+                <p>إدارة الإيرادات، المصروفات، الرواتب والموردين والدائنين</p>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs" id="tabsContainer">
+            <button class="tab-btn active" data-tab="dashboard"><i class="fas fa-chart-pie"></i> لوحة التحكم</button>
+            <button class="tab-btn" data-tab="revenues"><i class="fas fa-coins"></i> الإيرادات</button>
+            <button class="tab-btn" data-tab="expenses"><i class="fas fa-receipt"></i> المصروفات</button>
+            <button class="tab-btn" data-tab="employees"><i class="fas fa-users"></i> الموظفين</button>
+            <button class="tab-btn" data-tab="supplier"><i class="fas fa-truck"></i> الموردين</button>
+            <button class="tab-btn" data-tab="creditors"><i class="fas fa-handshake"></i> الدائنين</button>
+            <button class="tab-btn" data-tab="debtors"><i class="fas fa-user-plus"></i> المدينين</button>
+            <button class="tab-btn" data-tab="salaries"><i class="fas fa-wallet"></i> الرواتب</button>
+            <button class="tab-btn" data-tab="attendance"><i class="fas fa-calendar-check"></i> السلف والحضور</button>
+            <button class="tab-btn" data-tab="users" id="usersTabBtn"><i class="fas fa-user-cog"></i> المستخدمين</button>
+        </div>
+
+        <!-- Year Selector -->
+        <div class="year-selector" id="yearSelector">
+            <button class="year-btn active" data-year="2026">2026</button>
+        </div>
+
+        <!-- Page: Dashboard -->
+        <div id="dashboard" class="page active">
+            <div class="kpi-grid" id="dashKpis"></div>
+            <div class="charts-grid">
+                <div class="chart-card"><h4><i class="fas fa-chart-line"></i> الإيرادات والمصروفات</h4><canvas id="revenueExpenseChart"></canvas></div>
+                <div class="chart-card"><h4><i class="fas fa-chart-bar"></i> عدد الأوردرات</h4><canvas id="ordersChart"></canvas></div>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-card"><h4><i class="fas fa-star"></i> تقييم المندوبين</h4><canvas id="ratingsChart"></canvas></div>
+                <div class="chart-card"><h4><i class="fas fa-chart-pie"></i> توزيع الإيرادات</h4><canvas id="revenueDistributionChart"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-title">إجماليات كل شهر</div>
+                <div class="monthly-summary" id="monthlySummary"></div>
+            </div>
+        </div>
+
+        <!-- Page: Revenues -->
+        <div id="revenues" class="page">
+            <div class="card">
+                <div class="card-title"><span>تسجيل الإيرادات اليومية</span><button id="addRevenueBtn" class="btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة إيراد</button></div>
+                <div class="table-wrapper">
+                    <table id="revenuesTable">
+                        <thead><tr><th>التاريخ</th><th>المندوب</th><th>كاش</th><th>إنستاباي</th><th>أوردرات</th><th>الإجمالي</th><th>إجراءات</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page: Expenses -->
+        <div id="expenses" class="page">
+            <div class="card">
+                <div class="card-title"><span>المصروفات التشغيلية</span><button id="addExpenseBtn" class="btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة مصروف</button></div>
+                <div class="table-wrapper">
+                    <table id="expensesTable">
+                        <thead><tr><th>التاريخ</th><th>البيان</th><th>الفئة</th><th>المبلغ</th><th>طريقة الدفع</th><th>إجراءات</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page: Employees -->
+        <div id="employees" class="page">
+            <div class="card">
+                <div class="card-title"><span>قائمة الموظفين</span><button id="addEmployeeBtn" class="btn-primary btn-sm"><i class="fas fa-user-plus"></i> موظف جديد</button></div>
+                <div class="emp-grid" id="employeesGrid"></div>
+            </div>
+        </div>
+
+        <!-- Page: Supplier -->
+        <div id="supplier" class="page">
+            <div class="card">
+                <div class="card-title"><span>حساب الموردين</span><button id="addSupplierBtn" class="btn-primary btn-sm"><i class="fas fa-plus"></i> فاتورة جديدة</button></div>
+                <div class="table-wrapper">
+                    <table id="supplierTable">
+                        <thead><tr><th>التاريخ</th><th>البيان</th><th>الكمية</th><th>السعر</th><th>المبلغ</th><th>النوع</th><th>الرصيد التراكمي</th><th>إجراءات</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="note-info mt-2"><i class="fas fa-info-circle"></i> حركات الموردين استحقاقات فقط ولا تؤثر على صافي الربح</div>
+            </div>
+        </div>
+
+        <!-- Page: Creditors (دائنين) -->
+        <div id="creditors" class="page">
+            <div class="card">
+                <div class="card-title"><span>حساب الدائنين</span><button id="addCreditorBtn" class="btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة حركة</button></div>
+                <div class="table-wrapper">
+                    <table id="creditorsTable">
+                        <thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>النوع</th><th>الرصيد التراكمي</th><th>إجراءات</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="note-info mt-2"><i class="fas fa-info-circle"></i> حركات الدائنين استحقاقات فقط ولا تؤثر على صافي الربح</div>
+            </div>
+        </div>
+
+        <!-- Page: Debtors (مدينين) -->
+        <div id="debtors" class="page">
+            <div class="card">
+                <div class="card-title"><span>حساب المدينين</span><button id="addDebtorBtn" class="btn-primary btn-sm"><i class="fas fa-plus"></i> إضافة حركة</button></div>
+                <div class="table-wrapper">
+                    <table id="debtorsTable">
+                        <thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>النوع</th><th>الرصيد التراكمي</th><th>إجراءات</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="note-info mt-2"><i class="fas fa-info-circle"></i> حركات المدينين استحقاقات فقط ولا تؤثر على صافي الربح</div>
+            </div>
+        </div>
+
+        <!-- Page: Salaries -->
+        <div id="salaries" class="page">
+            <div class="card">
+                <div class="card-title">
+                    <span>كشف الرواتب</span>
+                    <button id="calculateSalariesBtn" class="btn-primary btn-sm"><i class="fas fa-calculator"></i> احسب الرواتب</button>
+                </div>
+                <div class="table-wrapper">
+                    <table id="salariesTable">
+                        <thead><tr><th>الموظف</th><th>الوظيفة</th><th>الثابت</th><th>المتغير</th><th>السلف</th><th>الصافي</th></tr></thead>
+                        <tbody></tbody>
+                        <tfoot id="salariesFoot"></tfoot>
+                    </table>
+                </div>
+                <div class="note-info mt-2"><i class="fas fa-info-circle"></i> الرواتب يتم تسجيلها تلقائياً في المصروفات عند حسابها</div>
+            </div>
+        </div>
+
+        <!-- Page: Attendance & Loans -->
+        <div id="attendance" class="page">
+            <div class="card">
+                <div class="card-title"><span>تسجيل السلف والحضور</span><button id="addLoanBtn" class="btn-primary btn-sm"><i class="fas fa-plus"></i> تسجيل جديد</button></div>
+                <div class="table-wrapper">
+                    <table id="loansTable">
+                        <thead><tr><th>التاريخ</th><th>الموظف</th><th>قيمة السلفة</th><th>الحضور</th><th>ملاحظات</th><th>إجراءات</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="note-info mt-2"><i class="fas fa-info-circle"></i> السلف يتم تسجيلها تلقائياً في المصروفات عند الإضافة</div>
+            </div>
+        </div>
+
+        <!-- Page: Users Management (Admin only) -->
+        <div id="users" class="page">
+            <div class="card">
+                <div class="card-title"><span>إدارة المستخدمين</span><button id="addUserBtn" class="btn-primary btn-sm"><i class="fas fa-user-plus"></i> مستخدم جديد</button></div>
+                <div class="table-wrapper">
+                    <table id="usersTable">
+                        <thead><tr><th>اسم المستخدم</th><th>الاسم</th><th>الدور</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<div id="revenueModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3><i class="fas fa-plus-circle"></i> إضافة إيراد</h3><button onclick="closeModal('revenueModal')" style="background:none;font-size:1.2rem">&times;</button></div>
+        <form id="revenueForm">
+            <div class="form-row">
+                <div class="form-group"><label>التاريخ</label><input type="date" id="revDate" required></div>
+                <div class="form-group"><label>المندوب</label><select id="revEmployee" required></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>كاش (ج)</label><input type="number" id="revCash" value="0"></div>
+                <div class="form-group"><label>إنستاباي (ج)</label><input type="number" id="revInsta" value="0"></div>
+                <div class="form-group"><label>عدد الأوردرات</label><input type="number" id="revOrders" value="0"></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" onclick="closeModal('revenueModal')" class="btn-outline">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="expenseModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3><i class="fas fa-plus-circle"></i> إضافة مصروف</h3><button onclick="closeModal('expenseModal')" style="background:none;font-size:1.2rem">&times;</button></div>
+        <form id="expenseForm">
+            <div class="form-row">
+                <div class="form-group"><label>التاريخ</label><input type="date" id="expDate" required></div>
+                <div class="form-group"><label>البيان</label><input type="text" id="expDesc" required></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>الفئة</label>
+                    <select id="expCategory">
+                        <option value="م.ايجار">م.ايجار</option>
+                        <option value="كهرباء ومياه وغاز">كهرباء ومياه وغاز</option>
+                        <option value="فودافون">فودافون</option>
+                        <option value="صيانة">صيانة</option>
+                        <option value="مستلزمات">مستلزمات</option>
+                        <option value="دعايا">دعايا</option>
+                        <option value="نقل وانتقالات">نقل وانتقالات</option>
+                        <option value="موردين">موردين (مصروف فعلي)</option>
+                        <option value="مرتبات طيارين">مرتبات طيارين</option>
+                        <option value="مرتبات تشغيل">مرتبات تشغيل</option>
+                        <option value="مرتبات عمومية">مرتبات عمومية</option>
+                        <option value="سلف">سلف</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>المبلغ (ج)</label><input type="number" id="expAmount" required></div>
+                <div class="form-group"><label>طريقة الدفع</label>
+                    <select id="expPayment"><option value="كاش">كاش</option><option value="بنك">بنك</option></select>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" onclick="closeModal('expenseModal')" class="btn-outline">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="employeeModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="empModalTitle"><i class="fas fa-user-plus"></i> موظف جديد</h3><button onclick="closeModal('employeeModal')" style="background:none;font-size:1.2rem">&times;</button></div>
+        <form id="employeeForm">
+            <input type="hidden" id="empId">
+            <div class="form-row">
+                <div class="form-group"><label>الاسم</label><input type="text" id="empName" required></div>
+                <div class="form-group"><label>المسمى الوظيفي</label><input type="text" id="empRole" required></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>النوع</label>
+                    <select id="empType">
+                        <option value="pilot">طيار (مندوب)</option>
+                        <option value="ops">تشغيل</option>
+                        <option value="admin">إداري</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>الراتب الثابت (ج)</label><input type="number" id="empSalary" value="0"></div>
+            </div>
+            <div id="pilotFields" style="display:none">
+                <div class="form-group"><label>عمولة الأوردر (ج/أوردر)</label><input type="number" id="empCommission" value="20"></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" onclick="closeModal('employeeModal')" class="btn-outline">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="supplierModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3><i class="fas fa-file-invoice"></i> فاتورة مورد</h3><button onclick="closeModal('supplierModal')" style="background:none;font-size:1.2rem">&times;</button></div>
+        <form id="supplierForm">
+            <div class="form-row">
+                <div class="form-group"><label>التاريخ</label><input type="date" id="supDate" required></div>
+                <div class="form-group"><label>النوع</label>
+                    <select id="supType">
+                        <option value="dr">مشتريات (مدين - يزيد الرصيد)</option>
+                        <option value="cr">دفعة (دائن - ينقص الرصيد)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group"><label>البيان</label><input type="text" id="supDesc" required></div>
+            <div class="form-row">
+                <div class="form-group"><label>الكمية</label><input type="number" id="SupQty" value="1"></div>
+                <div class="form-group"><label>سعر الوحدة (ج)</label><input type="number" id="SupPrice" required></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" onclick="closeModal('supplierModal')" class="btn-outline">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="creditorModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3><i class="fas fa-handshake"></i> إضافة حركة دائن</h3><button onclick="closeModal('creditorModal')" style="background:none;font-size:1.2rem">&times;</button></div>
+        <form id="creditorForm">
+            <div class="form-row">
+                <div class="form-group"><label>التاريخ</label><input type="date" id="credDate" required></div>
+                <div class="form-group"><label>النوع</label>
+                    <select id="credType">
+                        <option value="dr">مستحق (دائن - زيادة الرصيد)</option>
+                        <option value="cr">سداد (نقص الرصيد)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group"><label>البيان</label><input type="text" id="credDesc" required></div>
+            <div class="form-group"><label>المبلغ (ج)</label><input type="number" id="credAmount" required></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" onclick="closeModal('creditorModal')" class="btn-outline">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="debtorModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3><i class="fas fa-user-plus"></i> إضافة حركة مدين</h3><button onclick="closeModal('debtorModal')" style="background:none;font-size:1.2rem">&times;</button></div>
+        <form id="debtorForm">
+            <div class="form-row">
+                <div class="form-group"><label>التاريخ</label><input type="date" id="debtDate" required></div>
+                <div class="form-group"><label>النوع</label>
+                    <select id="debtType">
+                        <option value="dr">مدين (زيادة الرصيد المستحق عليهم)</option>
+                        <option value="cr">سداد (نقص الرصيد)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group"><label>البيان</label><input type="text" id="debtDesc" required></div>
+            <div class="form-group"><label>المبلغ (ج)</label><input type="number" id="debtAmount" required></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" onclick="closeModal('debtorModal')" class="btn-outline">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="loanModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3><i class="fas fa-hand-holding-usd"></i> تسجيل سلفة وحضور</h3><button onclick="closeModal('loanModal')" style="background:none;font-size:1.2rem">&times;</button></div>
+        <form id="loanForm">
+            <div class="form-row">
+                <div class="form-group"><label>التاريخ</label><input type="date" id="loanDate" required></div>
+                <div class="form-group"><label>الموظف</label><select id="loanEmployee" required></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>قيمة السلفة (ج)</label><input type="number" id="loanAmount" value="0"></div>
+                <div class="form-group"><label>حالة الحضور</label>
+                    <select id="attendanceStatus">
+                        <option value="present">حاضر</option>
+                        <option value="absent">غائب</option>
+                        <option value="vacation">إجازة</option>
+                        <option value="rest">راحة</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group"><label>ملاحظات</label><textarea id="loanNotes" rows="2"></textarea></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" onclick="closeModal('loanModal')" class="btn-outline">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="userModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="userModalTitle"><i class="fas fa-user-plus"></i> مستخدم جديد</h3><button onclick="closeModal('userModal')" style="background:none;font-size:1.2rem">&times;</button></div>
+        <form id="userForm">
+            <input type="hidden" id="userId">
+            <div class="form-group"><label>اسم المستخدم</label><input type="text" id="userUsername" required></div>
+            <div class="form-group"><label>الاسم</label><input type="text" id="userFullName" required></div>
+            <div class="form-group"><label>كلمة المرور</label><input type="password" id="userPassword" required></div>
+            <div class="form-group"><label>الدور</label>
+                <select id="userRole">
+                    <option value="admin">مدير</option>
+                    <option value="accountant">محاسب</option>
+                    <option value="viewer">مشاهد</option>
+                </select>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" onclick="closeModal('userModal')" class="btn-outline">إلغاء</button>
+                <button type="submit" class="btn-primary">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div id="confirmModal" class="modal confirm-modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-exclamation-triangle" style="color:var(--danger)"></i> تأكيد الحذف</h3>
+        <p id="confirmMessage">هل أنت متأكد من حذف هذا العنصر؟</p>
+        <input type="hidden" id="confirmAction">
+        <input type="hidden" id="confirmId">
+        <div class="buttons">
+            <button class="btn-outline" onclick="closeModal('confirmModal')">إلغاء</button>
+            <button class="btn-danger" id="confirmDeleteBtn" onclick="executeDelete()"><i class="fas fa-trash"></i> حذف</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    // ==================== USER SYSTEM ====================
+    let currentUser = null;
+    let systemUsers = [
+        { id: 1, username: "admin", password: "admin123", name: "مدير النظام", role: "admin", avatar: "م", createdAt: "2024-01-01" },
+        { id: 2, username: "accountant", password: "acc123", name: "محمد احمد", role: "accountant", avatar: "م", createdAt: "2024-01-01" },
+        { id: 3, username: "viewer", password: "view123", name: "سعيد علي", role: "viewer", avatar: "س", createdAt: "2024-01-01" }
+    ];
+
+    const PERMISSIONS = {
+        admin: { canEdit: true, canDelete: true, canAdd: true, canView: true, canExport: true, canManageUsers: true },
+        accountant: { canEdit: true, canDelete: false, canAdd: true, canView: true, canExport: true, canManageUsers: false },
+        viewer: { canEdit: false, canDelete: false, canAdd: false, canView: true, canExport: false, canManageUsers: false }
+    };
+
+    // ==================== DATA STRUCTURES ====================
+    let employees = [
+        {id:1, name:"أحمد حماد", role:"طيار", type:"pilot", salary:1700, commission:20, totalOrders:0, rating:4.5},
+        {id:2, name:"أبانوب", role:"طيار", type:"pilot", salary:2500, commission:20, totalOrders:0, rating:4.2},
+        {id:3, name:"حسن عيد", role:"طيار", type:"pilot", salary:2500, commission:20, totalOrders:0, rating:4.8},
+        {id:4, name:"سباعي", role:"تشغيل", type:"ops", salary:3300, commission:0, totalOrders:0, rating:4.0},
+        {id:5, name:"مروة", role:"خدمة عملاء", type:"admin", salary:1500, commission:0, totalOrders:0, rating:4.3},
+        {id:6, name:"ريهام", role:"خدمة عملاء", type:"admin", salary:5000, commission:0, totalOrders:0, rating:4.6},
+        {id:7, name:"سيد", role:"حسابات", type:"admin", salary:3000, commission:0, totalOrders:0, rating:4.1},
+        {id:8, name:"عمرو", role:"رئيس مجلس إدارة", type:"admin", salary:10000, commission:0, totalOrders:0, rating:5.0}
+    ];
+
+    let revenues = [];
+    let expenses = [];
+    let supplierTrans = [];
+    let creditorTrans = [];
+    let debtorTrans = [];
+    let loans = [];
+    let currentYear = 2026;
+    let charts = {};
+
+    // ==================== DATA LOADING ====================
+    function loadYearData(year) {
+        const saved = localStorage.getItem(`accounting_data_${year}`);
+        if (saved) {
+            const data = JSON.parse(saved);
+            revenues = data.revenues || [];
+            expenses = data.expenses || [];
+            supplierTrans = data.supplierTrans || [];
+            creditorTrans = data.creditorTrans || [];
+            debtorTrans = data.debtorTrans || [];
+            loans = data.loans || [];
+        } else {
+            revenues = [];
+            expenses = [];
+            supplierTrans = [];
+            creditorTrans = [];
+            debtorTrans = [];
+            loans = [];
+        }
+        updateEmployeeOrders();
+        renderAll();
+    }
+
+    function saveCurrentYearData() {
+        localStorage.setItem(`accounting_data_${currentYear}`, JSON.stringify({
+            revenues, expenses, supplierTrans, creditorTrans, debtorTrans, loans
+        }));
+    }
+
+    function updateEmployeeOrders() {
+        employees.forEach(emp => {
+            emp.totalOrders = revenues.filter(r => r.empId === emp.id).reduce((s,r) => s + (r.orders || 0), 0);
+        });
+        saveEmployees();
+    }
+
+    // ==================== EMPLOYEE MANAGEMENT ====================
+    function saveEmployees() {
+        localStorage.setItem('employees_data', JSON.stringify(employees));
+    }
+
+    function loadEmployees() {
+        const saved = localStorage.getItem('employees_data');
+        if (saved) {
+            employees = JSON.parse(saved);
+        }
+    }
+
+    function deleteEmployee(id) {
+        const hasRevenues = revenues.some(r => r.empId === id);
+        const hasLoans = loans.some(l => l.empId === id);
+        if (hasRevenues || hasLoans) {
+            showToast('لا يمكن حذف الموظف لأنه مرتبط بإيرادات أو سلف');
+            return false;
+        }
+        employees = employees.filter(e => e.id !== id);
+        saveEmployees();
+        renderAll();
+        showToast('تم حذف الموظف');
+        return true;
+    }
+
+    // ==================== AUTH FUNCTIONS ====================
+    function loadUsers() {
+        const saved = localStorage.getItem('system_users');
+        if (saved) {
+            systemUsers = JSON.parse(saved);
+        } else {
+            localStorage.setItem('system_users', JSON.stringify(systemUsers));
+        }
+    }
+
+    function saveUsers() {
+        localStorage.setItem('system_users', JSON.stringify(systemUsers));
+    }
+
+    function attemptLogin() {
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const user = systemUsers.find(u => u.username === username && u.password === password);
+        if (user) {
+            currentUser = user;
+            localStorage.setItem('currentUser', JSON.stringify({ id: user.id, username: user.username, name: user.name, role: user.role }));
+            showMainApp();
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+        }
+    }
+
+    function showMainApp() {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.add('show');
+        document.getElementById('userName').innerText = currentUser.name;
+        document.getElementById('userRole').innerText = currentUser.role === 'admin' ? 'مدير' : (currentUser.role === 'accountant' ? 'محاسب' : 'مشاهد');
+        document.getElementById('roleBadge').innerText = currentUser.role === 'admin' ? 'مدير' : (currentUser.role === 'accountant' ? 'محاسب' : 'مشاهد');
+        document.getElementById('userAvatar').innerText = currentUser.name.charAt(0);
+        applyPermissions();
+        loadUsers();
+        loadEmployees();
+        loadYearData(currentYear);
+        initCharts();
+        renderUsersTable();
+    }
+
+    function applyPermissions() {
+        const perms = PERMISSIONS[currentUser.role];
+        ['addRevenueBtn', 'addExpenseBtn', 'addEmployeeBtn', 'addSupplierBtn', 'addCreditorBtn', 'addDebtorBtn', 'addLoanBtn'].forEach(btnId => {
+            const btn = document.getElementById(btnId);
+            if (btn) btn.style.display = perms.canAdd ? 'inline-flex' : 'none';
+        });
+        if (!perms.canExport) {
+            ['exportExcelBtn', 'printReportBtn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+        }
+        const usersTab = document.getElementById('usersTabBtn');
+        if (usersTab) usersTab.style.display = perms.canManageUsers ? 'flex' : 'none';
+        if (currentUser.role === 'viewer') {
+            document.querySelectorAll('.tab-btn').forEach(tab => {
+                const tabName = tab.dataset.tab;
+                if (!['dashboard', 'revenues', 'expenses'].includes(tabName)) {
+                    tab.classList.add('disabled');
+                    tab.style.opacity = '0.5';
+                    tab.style.pointerEvents = 'none';
+                }
+            });
+        }
+    }
+
+    function logout() {
+        currentUser = null;
+        localStorage.removeItem('currentUser');
+        document.getElementById('loginScreen').classList.remove('hidden');
+        document.getElementById('mainApp').classList.remove('show');
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginError').style.display = 'none';
+    }
+
+    function checkAutoLogin() {
+        loadUsers();
+        const savedUser = localStorage.getItem('currentUser');
+        if (savedUser) {
+            const userData = JSON.parse(savedUser);
+            const user = systemUsers.find(u => u.id === userData.id);
+            if (user) {
+                currentUser = user;
+                showMainApp();
+            }
+        }
+    }
+
+    // ==================== USERS MANAGEMENT ====================
+    function renderUsersTable() {
+        if (currentUser?.role !== 'admin') return;
+        const tbody = document.querySelector('#usersTable tbody');
+        if (!tbody) return;
+        tbody.innerHTML = systemUsers.map(u => `
+            <tr>
+                <td><strong>${u.username}</strong></td>
+                <td>${u.name}</td>
+                <td><span class="badge ${u.role === 'admin' ? 'badge-danger' : (u.role === 'accountant' ? 'badge-warning' : 'badge-success')}">${u.role === 'admin' ? 'مدير' : (u.role === 'accountant' ? 'محاسب' : 'مشاهد')}</span></td>
+                <td>${u.createdAt || '-'}</td>
+                <td>
+                    <button class="btn-outline btn-sm" onclick="editUser(${u.id})"><i class="fas fa-edit"></i></button>
+                    ${u.id !== 1 ? `<button class="btn-danger btn-sm" onclick="confirmDeleteUser(${u.id})"><i class="fas fa-trash"></i></button>` : ''}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function openAddUserModal() {
+        if (currentUser?.role !== 'admin') return;
+        document.getElementById('userId').value = '';
+        document.getElementById('userUsername').value = '';
+        document.getElementById('userFullName').value = '';
+        document.getElementById('userPassword').value = '';
+        document.getElementById('userRole').value = 'viewer';
+        document.getElementById('userModalTitle').innerHTML = '<i class="fas fa-user-plus"></i> مستخدم جديد';
+        document.getElementById('userModal').classList.add('open');
+    }
+
+    function editUser(id) {
+        const user = systemUsers.find(u => u.id === id);
+        if (!user) return;
+        document.getElementById('userId').value = user.id;
+        document.getElementById('userUsername').value = user.username;
+        document.getElementById('userFullName').value = user.name;
+        document.getElementById('userPassword').value = '';
+        document.getElementById('userRole').value = user.role;
+        document.getElementById('userModalTitle').innerHTML = '<i class="fas fa-user-edit"></i> تعديل مستخدم';
+        document.getElementById('userModal').classList.add('open');
+    }
+
+    function confirmDeleteUser(id) {
+        if (id === 1) { showToast('لا يمكن حذف المستخدم الأساسي'); return; }
+        document.getElementById('confirmMessage').innerText = 'هل أنت متأكد من حذف هذا المستخدم؟ سيتم حذف جميع بياناته.';
+        document.getElementById('confirmAction').value = 'deleteUser';
+        document.getElementById('confirmId').value = id;
+        document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function executeDeleteUser(id) {
+        systemUsers = systemUsers.filter(u => u.id !== id);
+        saveUsers();
+        renderUsersTable();
+        showToast('تم حذف المستخدم');
+    }
+
+    function saveUser() {
+        const id = parseInt(document.getElementById('userId').value);
+        const userData = {
+            username: document.getElementById('userUsername').value.trim(),
+            name: document.getElementById('userFullName').value.trim(),
+            password: document.getElementById('userPassword').value,
+            role: document.getElementById('userRole').value,
+            avatar: document.getElementById('userFullName').value.charAt(0),
+            createdAt: new Date().toISOString().slice(0,10)
+        };
+        if (!userData.username || !userData.name) {
+            showToast('يرجى إدخال جميع البيانات');
+            return;
+        }
+        if (id) {
+            const idx = systemUsers.findIndex(u => u.id === id);
+            if (idx >= 0) {
+                if (userData.password) {
+                    systemUsers[idx] = {...systemUsers[idx], ...userData, id};
+                } else {
+                    const {password, ...rest} = userData;
+                    systemUsers[idx] = {...systemUsers[idx], ...rest, id};
+                }
+            }
+        } else {
+            if (!userData.password) { showToast('يرجى إدخال كلمة المرور'); return; }
+            if (systemUsers.find(u => u.username === userData.username)) {
+                showToast('اسم المستخدم موجود بالفعل');
+                return;
+            }
+            userData.id = Date.now();
+            systemUsers.push(userData);
+        }
+        saveUsers();
+        closeModal('userModal');
+        renderUsersTable();
+        showToast(id ? 'تم تعديل المستخدم' : 'تم إضافة المستخدم');
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function formatMoney(amount) { return Math.round(amount || 0).toLocaleString('ar-EG') + ' ج'; }
+    function formatDate(dateStr) { if(!dateStr) return ''; const d = new Date(dateStr); return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`; }
+
+    function getEmployeeRating(empId) {
+        const emp = employees.find(e => e.id === empId);
+        if (!emp) return 3;
+        const totalOrders = revenues.filter(r => r.empId === empId).reduce((s,r) => s + (r.orders || 0), 0);
+        if (totalOrders >= 100) return 5;
+        if (totalOrders >= 80) return 4;
+        if (totalOrders >= 60) return 3;
+        if (totalOrders >= 40) return 2;
+        return 1;
+    }
+
+    function renderDashboard() {
+        const yearRevenues = revenues.filter(r => new Date(r.date).getFullYear() == currentYear);
+        const yearExpenses = expenses.filter(e => new Date(e.date).getFullYear() == currentYear);
+        const yearSupplier = supplierTrans.filter(t => new Date(t.date).getFullYear() == currentYear);
+        const yearCreditors = creditorTrans.filter(c => new Date(c.date).getFullYear() == currentYear);
+        const yearDebtors = debtorTrans.filter(d => new Date(d.date).getFullYear() == currentYear);
+        
+        const totalRevenue = yearRevenues.reduce((s,r) => s + (r.cash || 0) + (r.insta || 0), 0);
+        const totalExpense = yearExpenses.reduce((s,e) => s + (e.amount || 0), 0);
+        const supplierBalance = yearSupplier.reduce((s,t) => s + (t.type === 'dr' ? (t.qty || 1) * (t.price || 0) : -(t.qty || 1) * (t.price || 0)), 0);
+        const creditorBalance = yearCreditors.reduce((s,c) => s + (c.type === 'dr' ? c.amount : -c.amount), 0);
+        const debtorBalance = yearDebtors.reduce((s,d) => s + (d.type === 'dr' ? d.amount : -d.amount), 0);
+        
+        // صافي الربح = الإيرادات - المصروفات الفعلية فقط (الموردين والدائنين والمدينين استحقاقات)
+        const totalExpensesActual = totalExpense; // المصروفات الفعلية فقط
+        const netProfit = totalRevenue - totalExpensesActual;
+        const totalOrders = yearRevenues.reduce((s,r) => s + (r.orders || 0), 0);
+        
+        document.getElementById('dashKpis').innerHTML = `
+            <div class="kpi-card"><div class="kpi-info"><h4>إجمالي الإيرادات</h4><div class="value text-success">${formatMoney(totalRevenue)}</div></div><div class="kpi-icon"><i class="fas fa-chart-line"></i></div></div>
+            <div class="kpi-card"><div class="kpi-info"><h4>إجمالي المصروفات الفعلية</h4><div class="value text-danger">${formatMoney(totalExpensesActual)}</div></div><div class="kpi-icon"><i class="fas fa-receipt"></i></div></div>
+            <div class="kpi-card"><div class="kpi-info"><h4>صافي الربح</h4><div class="value ${netProfit >= 0 ? 'text-success' : 'text-danger'}">${formatMoney(netProfit)}</div></div><div class="kpi-icon"><i class="fas fa-chart-pie"></i></div></div>
+            <div class="kpi-card"><div class="kpi-info"><h4>عدد الأوردرات</h4><div class="value text-primary">${totalOrders.toLocaleString()}</div></div><div class="kpi-icon"><i class="fas fa-shopping-cart"></i></div></div>
+            <div class="kpi-card"><div class="kpi-info"><h4>رصيد الموردين</h4><div class="value text-warning">${formatMoney(supplierBalance)}</div></div><div class="kpi-icon"><i class="fas fa-truck"></i></div></div>
+            <div class="kpi-card"><div class="kpi-info"><h4>رصيد الدائنين</h4><div class="value" style="color:var(--purple)">${formatMoney(creditorBalance)}</div></div><div class="kpi-icon"><i class="fas fa-handshake" style="color:var(--purple)"></i></div></div>
+            <div class="kpi-card"><div class="kpi-info"><h4>رصيد المدينين</h4><div class="value" style="color:var(--orange)">${formatMoney(debtorBalance)}</div></div><div class="kpi-icon"><i class="fas fa-user-plus" style="color:var(--orange)"></i></div></div>
+        `;
+        
+        updateCharts(yearRevenues, yearExpenses);
+        renderMonthlySummary();
+    }
+
+    function renderMonthlySummary() {
+        const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        const monthlyData = months.map((m, i) => {
+            const monthRevenues = revenues.filter(r => { const d = new Date(r.date); return d.getFullYear() == currentYear && d.getMonth() === i; });
+            const monthExpenses = expenses.filter(e => { const d = new Date(e.date); return d.getFullYear() == currentYear && d.getMonth() === i; });
+            const rev = monthRevenues.reduce((s,r) => s + (r.cash || 0) + (r.insta || 0), 0);
+            const exp = monthExpenses.reduce((s,e) => s + (e.amount || 0), 0);
+            const orders = monthRevenues.reduce((s,r) => s + (r.orders || 0), 0);
+            return { month: m, revenue: rev, expense: exp, profit: rev - exp, orders };
+        });
+
+        let html = `<table>
+            <thead><tr><th>الشهر</th><th>الإيرادات</th><th>المصروفات الفعلية</th><th>صافي الربح</th><th>عدد الأوردرات</th></tr></thead>
+            <tbody>`;
+        let totalRev = 0, totalExp = 0, totalProfit = 0, totalOrders = 0;
+        monthlyData.forEach(d => {
+            totalRev += d.revenue;
+            totalExp += d.expense;
+            totalProfit += d.profit;
+            totalOrders += d.orders;
+            html += `<tr>
+                <td>${d.month}</td>
+                <td>${formatMoney(d.revenue)}</td>
+                <td>${formatMoney(d.expense)}</td>
+                <td class="${d.profit >= 0 ? 'text-success' : 'text-danger'}">${formatMoney(d.profit)}</td>
+                <td>${d.orders}</td>
+            </tr>`;
+        });
+        html += `<tr class="total-row">
+            <td><strong>الإجمالي</strong></td>
+            <td><strong>${formatMoney(totalRev)}</strong></td>
+            <td><strong>${formatMoney(totalExp)}</strong></td>
+            <td><strong class="${totalProfit >= 0 ? 'text-success' : 'text-danger'}">${formatMoney(totalProfit)}</strong></td>
+            <td><strong>${totalOrders}</strong></td>
+        </tr>`;
+        html += `</tbody></table>`;
+        document.getElementById('monthlySummary').innerHTML = html;
+    }
+
+    function initCharts() {
+        const ctx1 = document.getElementById('revenueExpenseChart')?.getContext('2d');
+        const ctx2 = document.getElementById('ordersChart')?.getContext('2d');
+        const ctx3 = document.getElementById('ratingsChart')?.getContext('2d');
+        const ctx4 = document.getElementById('revenueDistributionChart')?.getContext('2d');
+        if (ctx1) charts.revenueExpense = new Chart(ctx1, { type: 'line', data: { labels: [], datasets: [] }, options: { responsive: true } });
+        if (ctx2) charts.orders = new Chart(ctx2, { type: 'bar', data: { labels: [], datasets: [] }, options: { responsive: true } });
+        if (ctx3) charts.ratings = new Chart(ctx3, { type: 'bar', data: { labels: [], datasets: [] }, options: { responsive: true } });
+        if (ctx4) charts.distribution = new Chart(ctx4, { type: 'pie', data: { labels: [], datasets: [] }, options: { responsive: true } });
+    }
+
+    function updateCharts(yearRevenues, yearExpenses) {
+        const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        const monthlyRevenue = Array(12).fill(0);
+        const monthlyExpense = Array(12).fill(0);
+        const monthlyOrders = Array(12).fill(0);
+        yearRevenues.forEach(r => { const m = new Date(r.date).getMonth(); monthlyRevenue[m] += (r.cash || 0) + (r.insta || 0); monthlyOrders[m] += (r.orders || 0); });
+        yearExpenses.forEach(e => { const m = new Date(e.date).getMonth(); monthlyExpense[m] += (e.amount || 0); });
+        if (charts.revenueExpense) {
+            charts.revenueExpense.data = {
+                labels: months,
+                datasets: [
+                    { label: 'الإيرادات', data: monthlyRevenue, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.4, fill: true },
+                    { label: 'المصروفات', data: monthlyExpense, borderColor: '#EF4444', backgroundColor: 'rgba(239,68,68,0.1)', tension: 0.4, fill: true }
+                ]
+            };
+            charts.revenueExpense.update();
+        }
+        if (charts.orders) {
+            charts.orders.data = { labels: months, datasets: [{ label: 'عدد الأوردرات', data: monthlyOrders, backgroundColor: '#3B82F6' }] };
+            charts.orders.update();
+        }
+        const employeeOrders = employees.map(e => ({ name: e.name, orders: revenues.filter(r => r.empId === e.id).reduce((s,r) => s + (r.orders || 0), 0) }));
+        employeeOrders.sort((a,b) => b.orders - a.orders);
+        if (charts.ratings) {
+            charts.ratings.data = { labels: employeeOrders.map(e => e.name), datasets: [{ label: 'عدد الأوردرات', data: employeeOrders.map(e => e.orders), backgroundColor: '#8B5CF6' }] };
+            charts.ratings.update();
+        }
+        const employeeRevenue = employees.map(e => ({ name: e.name, revenue: revenues.filter(r => r.empId === e.id).reduce((s,r) => s + (r.cash || 0) + (r.insta || 0), 0) }));
+        if (charts.distribution) {
+            charts.distribution.data = { labels: employeeRevenue.map(e => e.name), datasets: [{ data: employeeRevenue.map(e => e.revenue), backgroundColor: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16'] }] };
+            charts.distribution.update();
+        }
+    }
+
+    // ==================== RENDER FUNCTIONS FOR EACH TAB ====================
+    function renderRevenues() {
+        const tbody = document.querySelector('#revenuesTable tbody');
+        const perms = PERMISSIONS[currentUser.role];
+        const sorted = [...revenues].sort((a,b) => new Date(b.date) - new Date(a.date));
+        if (!sorted.length) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-state"><i class="fas fa-coins"></i><p>لا توجد إيرادات مسجلة</p></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = sorted.map(r => {
+            const emp = employees.find(e => e.id === r.empId);
+            const total = (r.cash || 0) + (r.insta || 0);
+            return `<tr>
+                <td>${formatDate(r.date)}</td><td>${emp ? emp.name : '-'}</td>
+                <td>${formatMoney(r.cash)}</td><td>${formatMoney(r.insta)}</td><td>${r.orders || 0}</td>
+                <td class="text-success fw-bold">${formatMoney(total)}</td>
+                <td>${perms.canDelete ? `<button class="btn-outline btn-sm" onclick="confirmDelete('revenue',${r.id})"><i class="fas fa-trash"></i></button>` : '-'}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderExpenses() {
+        const tbody = document.querySelector('#expensesTable tbody');
+        const perms = PERMISSIONS[currentUser.role];
+        const sorted = [...expenses].sort((a,b) => new Date(b.date) - new Date(a.date));
+        if (!sorted.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fas fa-receipt"></i><p>لا توجد مصروفات مسجلة</p></td></tr>`;
+            return;
+        }
+        const catColors = { 'م.ايجار':'badge-warning', 'كهرباء ومياه وغاز':'badge-blue', 'فودافون':'badge-purple', 'صيانة':'badge-danger', 'مستلزمات':'badge-success', 'دعايا':'badge-pink', 'نقل وانتقالات':'badge-warning', 'موردين':'badge-blue', 'مرتبات طيارين':'badge-success', 'مرتبات تشغيل':'badge-warning', 'مرتبات عمومية':'badge-purple', 'سلف':'badge-orange', 'أخرى':'badge' };
+        tbody.innerHTML = sorted.map(e => `
+            <tr>
+                <td>${formatDate(e.date)}</td>
+                <td>${e.desc}</td>
+                <td><span class="badge ${catColors[e.category] || 'badge'}">${e.category}</span></td>
+                <td class="text-danger">${formatMoney(e.amount)}</td>
+                <td>${e.payment}</td>
+                <td>${perms.canDelete ? `<button class="btn-outline btn-sm" onclick="confirmDelete('expense',${e.id})"><i class="fas fa-trash"></i></button>` : '-'}</td>
+            </tr>
+        `).join('');
+    }
+
+    function renderEmployees() {
+        const grid = document.getElementById('employeesGrid');
+        const perms = PERMISSIONS[currentUser.role];
+        if (!employees.length) {
+            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-users"></i><p>لا يوجد موظفين</p></div>`;
+            return;
+        }
+        grid.innerHTML = employees.map(emp => {
+            const rating = getEmployeeRating(emp.id);
+            const stars = '★'.repeat(rating) + '☆'.repeat(5-rating);
+            return `<div class="emp-card">
+                ${perms.canDelete ? `<button class="delete-btn" onclick="confirmDelete('employee',${emp.id})" title="حذف"><i class="fas fa-times"></i></button>` : ''}
+                <div class="emp-header">
+                    <div class="emp-avatar">${emp.name.charAt(0)}</div>
+                    <div class="emp-info">
+                        <h4>${emp.name}</h4>
+                        <p>${emp.role}</p>
+                        <div class="rating-stars">${stars}</div>
+                    </div>
+                    ${perms.canEdit ? `<button class="btn-outline btn-sm" onclick="editEmployee(${emp.id})"><i class="fas fa-edit"></i> تعديل</button>` : ''}
+                </div>
+                <div class="emp-salary"><span>الراتب الثابت</span><span class="fw-bold">${formatMoney(emp.salary)}</span></div>
+                <div class="emp-salary"><span>عدد الأوردرات</span><span>${emp.totalOrders}</span></div>
+                <div class="emp-salary"><span>عمولة الأوردر</span><span>${formatMoney(emp.totalOrders * (emp.commission || 20))}</span></div>
+            </div>`;
+        }).join('');
+    }
+
+    function editEmployee(id) {
+        const emp = employees.find(e => e.id === id);
+        if(!emp) return;
+        document.getElementById('empId').value = emp.id;
+        document.getElementById('empName').value = emp.name;
+        document.getElementById('empRole').value = emp.role;
+        document.getElementById('empType').value = emp.type;
+        document.getElementById('empSalary').value = emp.salary;
+        document.getElementById('empCommission').value = emp.commission || 20;
+        document.getElementById('pilotFields').style.display = emp.type === 'pilot' ? 'block' : 'none';
+        document.getElementById('empModalTitle').innerHTML = '<i class="fas fa-user-edit"></i> تعديل موظف';
+        document.getElementById('employeeModal').classList.add('open');
+    }
+
+    function renderSupplier() {
+        const tbody = document.querySelector('#supplierTable tbody');
+        const perms = PERMISSIONS[currentUser.role];
+        const sorted = [...supplierTrans].sort((a,b) => new Date(a.date) - new Date(b.date));
+        if (!sorted.length) {
+            tbody.innerHTML = `<tr><td colspan="8" class="empty-state"><i class="fas fa-truck"></i><p>لا توجد فواتير مسجلة</p></td></tr>`;
+            return;
+        }
+        let runningBalance = 0;
+        tbody.innerHTML = sorted.map(t => {
+            const amount = (t.qty || 1) * (t.price || 0);
+            if (t.type === 'dr') runningBalance += amount;
+            else runningBalance -= amount;
+            return `<tr>
+                <td>${formatDate(t.date)}</td>
+                <td>${t.desc}</td>
+                <td>${t.qty || 1}</td>
+                <td>${formatMoney(t.price)}</td>
+                <td class="${t.type === 'dr' ? 'text-danger' : 'text-success'}">${formatMoney(amount)}</td>
+                <td><span class="badge ${t.type === 'dr' ? 'badge-danger' : 'badge-success'}">${t.type === 'dr' ? 'مشتريات' : 'دفعة'}</span></td>
+                <td>${formatMoney(runningBalance)}</td>
+                <td>${perms.canDelete ? `<button class="btn-outline btn-sm" onclick="confirmDelete('supplier',${t.id})"><i class="fas fa-trash"></i></button>` : '-'}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderCreditors() {
+        const tbody = document.querySelector('#creditorsTable tbody');
+        const perms = PERMISSIONS[currentUser.role];
+        const sorted = [...creditorTrans].sort((a,b) => new Date(a.date) - new Date(b.date));
+        if (!sorted.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fas fa-handshake"></i><p>لا توجد حركات للدائنين</p></td></tr>`;
+            return;
+        }
+        let runningBalance = 0;
+        tbody.innerHTML = sorted.map(c => {
+            if (c.type === 'dr') runningBalance += c.amount;
+            else runningBalance -= c.amount;
+            return `<tr>
+                <td>${formatDate(c.date)}</td>
+                <td>${c.desc}</td>
+                <td class="${c.type === 'dr' ? 'text-danger' : 'text-success'}">${formatMoney(c.amount)}</td>
+                <td><span class="badge ${c.type === 'dr' ? 'badge-danger' : 'badge-success'}">${c.type === 'dr' ? 'مستحق' : 'سداد'}</span></td>
+                <td>${formatMoney(runningBalance)}</td>
+                <td>${perms.canDelete ? `<button class="btn-outline btn-sm" onclick="confirmDelete('creditor',${c.id})"><i class="fas fa-trash"></i></button>` : '-'}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderDebtors() {
+        const tbody = document.querySelector('#debtorsTable tbody');
+        const perms = PERMISSIONS[currentUser.role];
+        const sorted = [...debtorTrans].sort((a,b) => new Date(a.date) - new Date(b.date));
+        if (!sorted.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fas fa-user-plus"></i><p>لا توجد حركات للمدينين</p></td></tr>`;
+            return;
+        }
+        let runningBalance = 0;
+        tbody.innerHTML = sorted.map(d => {
+            if (d.type === 'dr') runningBalance += d.amount;
+            else runningBalance -= d.amount;
+            return `<tr>
+                <td>${formatDate(d.date)}</td>
+                <td>${d.desc}</td>
+                <td class="${d.type === 'dr' ? 'text-danger' : 'text-success'}">${formatMoney(d.amount)}</td>
+                <td><span class="badge ${d.type === 'dr' ? 'badge-danger' : 'badge-success'}">${d.type === 'dr' ? 'مدين' : 'سداد'}</span></td>
+                <td>${formatMoney(runningBalance)}</td>
+                <td>${perms.canDelete ? `<button class="btn-outline btn-sm" onclick="confirmDelete('debtor',${d.id})"><i class="fas fa-trash"></i></button>` : '-'}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderSalaries() {
+        const tbody = document.querySelector('#salariesTable tbody');
+        let totalSalaries = 0;
+        if (!employees.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fas fa-wallet"></i><p>لا يوجد موظفين لحساب الرواتب</p></td></tr>`;
+            document.getElementById('salariesFoot').innerHTML = '';
+            return;
+        }
+        tbody.innerHTML = employees.map(emp => {
+            const variable = emp.totalOrders * (emp.commission || 20);
+            const totalLoans = loans.filter(l => l.empId === emp.id).reduce((s,l) => s + (l.amount || 0), 0);
+            const net = emp.salary + variable - totalLoans;
+            totalSalaries += net;
+            return `<tr><td>${emp.name}</td><td>${emp.role}</td><td>${formatMoney(emp.salary)}</td><td>${formatMoney(variable)}</td><td class="text-danger">${formatMoney(totalLoans)}</td><td class="text-success fw-bold">${formatMoney(net)}</td></tr>`;
+        }).join('');
+        document.getElementById('salariesFoot').innerHTML = `<tr><td colspan="5" class="fw-bold">الإجمالي</td><td class="fw-bold">${formatMoney(totalSalaries)}</td></tr>`;
+    }
+
+    function renderLoans() {
+        const tbody = document.querySelector('#loansTable tbody');
+        const perms = PERMISSIONS[currentUser.role];
+        const statusText = {present:'حاضر', absent:'غائب', vacation:'إجازة', rest:'راحة'};
+        const sorted = [...loans].sort((a,b) => new Date(b.date) - new Date(a.date));
+        if (!sorted.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fas fa-calendar-check"></i><p>لا توجد سلف مسجلة</p></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = sorted.map(l => {
+            const emp = employees.find(e => e.id === l.empId);
+            return `<tr>
+                <td>${formatDate(l.date)}</td>
+                <td>${emp ? emp.name : '-'}</td>
+                <td class="text-danger">${formatMoney(l.amount)}</td>
+                <td><span class="badge ${l.attendance === 'present' ? 'badge-success' : 'badge-danger'}">${statusText[l.attendance] || l.attendance}</span></td>
+                <td>${l.notes || '-'}</td>
+                <td>${perms.canDelete ? `<button class="btn-outline btn-sm" onclick="confirmDelete('loan',${l.id})"><i class="fas fa-trash"></i></button>` : '-'}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderAll() {
+        renderRevenues();
+        renderExpenses();
+        renderEmployees();
+        renderSupplier();
+        renderCreditors();
+        renderDebtors();
+        renderSalaries();
+        renderLoans();
+        renderDashboard();
+    }
+
+    function populateDropdowns() {
+        const revSel = document.getElementById('revEmployee');
+        if (revSel) {
+            const pilots = employees.filter(e => e.type === 'pilot');
+            revSel.innerHTML = pilots.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+            if (!pilots.length) revSel.innerHTML = '<option value="">لا يوجد مناديب</option>';
+        }
+        const loanSel = document.getElementById('loanEmployee');
+        if (loanSel) {
+            loanSel.innerHTML = employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+            if (!employees.length) loanSel.innerHTML = '<option value="">لا يوجد موظفين</option>';
+        }
+    }
+
+    function showToast(msg) { const toast = document.getElementById('toast'); toast.textContent = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2500); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // ==================== CONFIRM DELETE ====================
+    function confirmDelete(type, id) {
+        const messages = {
+            revenue: 'هل أنت متأكد من حذف هذا الإيراد؟',
+            expense: 'هل أنت متأكد من حذف هذا المصروف؟',
+            supplier: 'هل أنت متأكد من حذف هذه الفاتورة؟',
+            creditor: 'هل أنت متأكد من حذف هذه الحركة؟',
+            debtor: 'هل أنت متأكد من حذف هذه الحركة؟',
+            loan: 'هل أنت متأكد من حذف هذه السلفة؟',
+            employee: 'هل أنت متأكد من حذف هذا الموظف؟ سيتم حذف جميع بياناته.'
+        };
+        document.getElementById('confirmMessage').innerText = messages[type] || 'هل أنت متأكد من حذف هذا العنصر؟';
+        document.getElementById('confirmAction').value = type;
+        document.getElementById('confirmId').value = id;
+        document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function executeDelete() {
+        const action = document.getElementById('confirmAction').value;
+        const id = parseInt(document.getElementById('confirmId').value);
+        
+        switch(action) {
+            case 'revenue':
+                revenues = revenues.filter(r => r.id !== id);
+                saveCurrentYearData();
+                updateEmployeeOrders();
+                renderAll();
+                showToast('تم حذف الإيراد');
+                break;
+            case 'expense':
+                expenses = expenses.filter(e => e.id !== id);
+                saveCurrentYearData();
+                renderAll();
+                showToast('تم حذف المصروف');
+                break;
+            case 'supplier':
+                supplierTrans = supplierTrans.filter(t => t.id !== id);
+                saveCurrentYearData();
+                renderAll();
+                showToast('تم حذف الفاتورة');
+                break;
+            case 'creditor':
+                creditorTrans = creditorTrans.filter(c => c.id !== id);
+                saveCurrentYearData();
+                renderAll();
+                showToast('تم حذف الحركة');
+                break;
+            case 'debtor':
+                debtorTrans = debtorTrans.filter(d => d.id !== id);
+                saveCurrentYearData();
+                renderAll();
+                showToast('تم حذف الحركة');
+                break;
+            case 'loan':
+                loans = loans.filter(l => l.id !== id);
+                saveCurrentYearData();
+                renderAll();
+                showToast('تم حذف السلفة');
+                break;
+            case 'employee':
+                deleteEmployee(id);
+                break;
+            case 'deleteUser':
+                executeDeleteUser(id);
+                break;
+        }
+        closeModal('confirmModal');
+    }
+
+    // ==================== ADD LOAN WITH EXPENSE ====================
+    function addLoanWithExpense(loanData) {
+        // Add to loans
+        loans.push(loanData);
+        
+        // Add to expenses automatically
+        const emp = employees.find(e => e.id === loanData.empId);
+        expenses.push({
+            id: Date.now() + Math.random() * 1000,
+            date: loanData.date,
+            desc: `سلفة للموظف ${emp ? emp.name : ''}`,
+            category: 'سلف',
+            amount: loanData.amount,
+            payment: 'كاش'
+        });
+        saveCurrentYearData();
+    }
+
+    // ==================== CALCULATE AND POST SALARIES ====================
+    function calculateAndPostSalaries() {
+        if (!PERMISSIONS[currentUser.role].canAdd) {
+            showToast('ليس لديك صلاحية للإضافة');
+            return;
+        }
+        const salaryByType = {};
+        employees.forEach(emp => {
+            const variable = emp.totalOrders * (emp.commission || 20);
+            const totalLoans = loans.filter(l => l.empId === emp.id).reduce((s,l) => s + (l.amount || 0), 0);
+            const net = emp.salary + variable - totalLoans;
+            if (net > 0) {
+                let category = 'مرتبات عمومية';
+                if (emp.type === 'pilot') category = 'مرتبات طيارين';
+                else if (emp.type === 'ops') category = 'مرتبات تشغيل';
+                if (!salaryByType[category]) salaryByType[category] = 0;
+                salaryByType[category] += net;
+            }
+        });
+        
+        const totalSalaries = Object.values(salaryByType).reduce((a,b) => a + b, 0);
+        if (totalSalaries === 0) {
+            showToast('لا توجد رواتب لتسجيلها');
+            return;
+        }
+
+        const today = new Date().toISOString().slice(0,10);
+        let count = 0;
+        for (const [category, amount] of Object.entries(salaryByType)) {
+            if (amount > 0) {
+                expenses.push({
+                    id: Date.now() + count,
+                    date: today,
+                    desc: `رواتب ${category} - شهر ${new Date().getMonth()+1}`,
+                    category: category,
+                    amount: Math.round(amount),
+                    payment: 'بنك'
+                });
+                count++;
+            }
+        }
+        saveCurrentYearData();
+        renderAll();
+        showToast(`تم تسجيل ${count} فئة من الرواتب في المصروفات بمبلغ ${formatMoney(totalSalaries)}`);
+    }
+
+    // ==================== FORM SUBMISSIONS ====================
+    document.getElementById('revenueForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        const empId = parseInt(document.getElementById('revEmployee').value);
+        if (!empId) { showToast('يرجى اختيار مندوب'); return; }
+        const rev = { id: Date.now(), date: document.getElementById('revDate').value, empId, cash: parseFloat(document.getElementById('revCash').value) || 0, insta: parseFloat(document.getElementById('revInsta').value) || 0, orders: parseInt(document.getElementById('revOrders').value) || 0 };
+        revenues.push(rev);
+        updateEmployeeOrders();
+        saveCurrentYearData();
+        renderAll();
+        closeModal('revenueModal');
+        showToast('تم حفظ الإيراد');
+    });
+
+    document.getElementById('expenseForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        const exp = { id: Date.now(), date: document.getElementById('expDate').value, desc: document.getElementById('expDesc').value, category: document.getElementById('expCategory').value, amount: parseFloat(document.getElementById('expAmount').value), payment: document.getElementById('expPayment').value };
+        expenses.push(exp);
+        saveCurrentYearData();
+        renderAll();
+        closeModal('expenseModal');
+        showToast('تم حفظ المصروف');
+    });
+
+    document.getElementById('employeeForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!PERMISSIONS[currentUser.role].canAdd && !document.getElementById('empId').value) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        const id = parseInt(document.getElementById('empId').value);
+        const empData = { name: document.getElementById('empName').value.trim(), role: document.getElementById('empRole').value.trim(), type: document.getElementById('empType').value, salary: parseFloat(document.getElementById('empSalary').value) || 0, commission: parseFloat(document.getElementById('empCommission').value) || 0 };
+        if (!empData.name) { showToast('يرجى إدخال اسم الموظف'); return; }
+        if (id) {
+            const idx = employees.findIndex(e => e.id === id);
+            if (idx >= 0) { employees[idx] = {...employees[idx], ...empData, id}; saveEmployees(); renderAll(); }
+        } else {
+            empData.totalOrders = 0; empData.rating = 3; empData.id = Date.now();
+            employees.push(empData);
+            saveEmployees();
+            renderAll();
+            showToast('تم إضافة الموظف');
+        }
+        closeModal('employeeModal');
+        populateDropdowns();
+    });
+
+    document.getElementById('supplierForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        const trans = { id: Date.now(), date: document.getElementById('supDate').value, type: document.getElementById('supType').value, desc: document.getElementById('supDesc').value, qty: parseFloat(document.getElementById('SupQty').value) || 1, price: parseFloat(document.getElementById('SupPrice').value) };
+        supplierTrans.push(trans);
+        saveCurrentYearData();
+        renderAll();
+        closeModal('supplierModal');
+        showToast('تم حفظ الفاتورة');
+    });
+
+    document.getElementById('creditorForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        const trans = { id: Date.now(), date: document.getElementById('credDate').value, type: document.getElementById('credType').value, desc: document.getElementById('credDesc').value, amount: parseFloat(document.getElementById('credAmount').value) };
+        creditorTrans.push(trans);
+        saveCurrentYearData();
+        renderAll();
+        closeModal('creditorModal');
+        showToast('تم حفظ حركة الدائن');
+    });
+
+    document.getElementById('debtorForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        const trans = { id: Date.now(), date: document.getElementById('debtDate').value, type: document.getElementById('debtType').value, desc: document.getElementById('debtDesc').value, amount: parseFloat(document.getElementById('debtAmount').value) };
+        debtorTrans.push(trans);
+        saveCurrentYearData();
+        renderAll();
+        closeModal('debtorModal');
+        showToast('تم حفظ حركة المدين');
+    });
+
+    document.getElementById('loanForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        const empId = parseInt(document.getElementById('loanEmployee').value);
+        if (!empId) { showToast('يرجى اختيار الموظف'); return; }
+        const loanData = { id: Date.now(), date: document.getElementById('loanDate').value, empId, amount: parseFloat(document.getElementById('loanAmount').value) || 0, attendance: document.getElementById('attendanceStatus').value, notes: document.getElementById('loanNotes').value };
+        // Add loan and also add to expenses
+        addLoanWithExpense(loanData);
+        renderAll();
+        closeModal('loanModal');
+        showToast('تم تسجيل السلفة في المصروفات');
+    });
+
+    document.getElementById('userForm')?.addEventListener('submit', (e) => { e.preventDefault(); saveUser(); });
+
+    // ==================== EVENT LISTENERS ====================
+    document.getElementById('addRevenueBtn')?.addEventListener('click', () => {
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        document.getElementById('revDate').value = new Date().toISOString().slice(0,10);
+        populateDropdowns();
+        document.getElementById('revenueModal').classList.add('open');
+    });
+
+    document.getElementById('addExpenseBtn')?.addEventListener('click', () => {
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        document.getElementById('expDate').value = new Date().toISOString().slice(0,10);
+        document.getElementById('expenseModal').classList.add('open');
+    });
+
+    document.getElementById('addEmployeeBtn')?.addEventListener('click', () => {
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        document.getElementById('empId').value = '';
+        document.getElementById('empName').value = '';
+        document.getElementById('empRole').value = '';
+        document.getElementById('empType').value = 'admin';
+        document.getElementById('empSalary').value = '';
+        document.getElementById('empCommission').value = '20';
+        document.getElementById('pilotFields').style.display = 'none';
+        document.getElementById('empModalTitle').innerHTML = '<i class="fas fa-user-plus"></i> موظف جديد';
+        document.getElementById('employeeModal').classList.add('open');
+    });
+
+    document.getElementById('addSupplierBtn')?.addEventListener('click', () => {
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        document.getElementById('supDate').value = new Date().toISOString().slice(0,10);
+        document.getElementById('supplierModal').classList.add('open');
+    });
+
+    document.getElementById('addCreditorBtn')?.addEventListener('click', () => {
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        document.getElementById('credDate').value = new Date().toISOString().slice(0,10);
+        document.getElementById('creditorModal').classList.add('open');
+    });
+
+    document.getElementById('addDebtorBtn')?.addEventListener('click', () => {
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        document.getElementById('debtDate').value = new Date().toISOString().slice(0,10);
+        document.getElementById('debtorModal').classList.add('open');
+    });
+
+    document.getElementById('addLoanBtn')?.addEventListener('click', () => {
+        if (!PERMISSIONS[currentUser.role].canAdd) { showToast('ليس لديك صلاحية للإضافة'); return; }
+        document.getElementById('loanDate').value = new Date().toISOString().slice(0,10);
+        populateDropdowns();
+        document.getElementById('loanModal').classList.add('open');
+    });
+
+    document.getElementById('addUserBtn')?.addEventListener('click', () => openAddUserModal());
+
+    document.getElementById('calculateSalariesBtn')?.addEventListener('click', () => { calculateAndPostSalaries(); });
+
+    document.getElementById('exportExcelBtn')?.addEventListener('click', () => {
+        const wsData = [
+            ['الإيرادات', 'التاريخ', 'المندوب', 'كاش', 'إنستاباي', 'أوردرات'],
+            ...revenues.map(r => { const emp = employees.find(e => e.id === r.empId); return [formatDate(r.date), emp?.name, r.cash, r.insta, r.orders]; }),
+            [],
+            ['المصروفات', 'التاريخ', 'البيان', 'الفئة', 'المبلغ'],
+            ...expenses.map(e => [formatDate(e.date), e.desc, e.category, e.amount]),
+            [],
+            ['الموردين', 'التاريخ', 'البيان', 'النوع', 'المبلغ', 'الرصيد'],
+            [],
+            ['الدائنين', 'التاريخ', 'البيان', 'النوع', 'المبلغ', 'الرصيد'],
+            [],
+            ['المدينين', 'التاريخ', 'البيان', 'النوع', 'المبلغ', 'الرصيد']
+        ];
+        let bal = 0;
+        const sortedSup = [...supplierTrans].sort((a,b) => new Date(a.date) - new Date(b.date));
+        sortedSup.forEach(t => { const amt = (t.qty || 1) * (t.price || 0); if (t.type === 'dr') bal += amt; else bal -= amt; wsData.push([formatDate(t.date), t.desc, t.type === 'dr' ? 'مشتريات' : 'دفعة', formatMoney(amt), formatMoney(bal)]); });
+        wsData.push([]);
+        let bal2 = 0;
+        const sortedCred = [...creditorTrans].sort((a,b) => new Date(a.date) - new Date(b.date));
+        sortedCred.forEach(c => { if (c.type === 'dr') bal2 += c.amount; else bal2 -= c.amount; wsData.push([formatDate(c.date), c.desc, c.type === 'dr' ? 'مستحق' : 'سداد', formatMoney(c.amount), formatMoney(bal2)]); });
+        wsData.push([]);
+        let bal3 = 0;
+        const sortedDebt = [...debtorTrans].sort((a,b) => new Date(a.date) - new Date(b.date));
+        sortedDebt.forEach(d => { if (d.type === 'dr') bal3 += d.amount; else bal3 -= d.amount; wsData.push([formatDate(d.date), d.desc, d.type === 'dr' ? 'مدين' : 'سداد', formatMoney(d.amount), formatMoney(bal3)]); });
+        const ws = XLSX.utils.aoa_to_sheet(wsData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'تقرير');
+        XLSX.writeFile(wb, `تقرير_${currentYear}_${new Date().toISOString().slice(0,10)}.xlsx`);
+    });
+
+    document.getElementById('printReportBtn')?.addEventListener('click', () => window.print());
+
+    document.getElementById('empType')?.addEventListener('change', (e) => {
+        document.getElementById('pilotFields').style.display = e.target.value === 'pilot' ? 'block' : 'none';
+    });
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.classList.contains('disabled')) return;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(btn.dataset.tab).classList.add('active');
+            if (btn.dataset.tab === 'users') renderUsersTable();
+            if (btn.dataset.tab === 'employees') populateDropdowns();
+        });
+    });
+
+    // Initialize
+    loadUsers();
+    loadEmployees();
+    checkAutoLogin();
+</script>
+</body>
+</html>
